@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NexTech — Électronique Premium{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['DM Sans', 'sans-serif'],
+                        mono: ['DM Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                            950: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        [x-cloak] { display: none !important; }
+        .nav-link { position: relative; }
+        .nav-link::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 2px; background: #1e3a8a; transition: width .25s ease; }
+        .nav-link:hover::after { width: 100%; }
+        .product-card:hover .product-img { transform: scale(1.04); }
+        .product-img { transition: transform .4s ease; }
+        .toast { transform: translateX(110%); transition: transform .3s ease; }
+        .toast.show { transform: translateX(0); }
+        input:focus, select:focus, textarea:focus { outline: none; ring: 2px; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-white text-gray-900 antialiased">
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="fixed top-4 right-4 z-50 space-y-2" id="flash-container">
+      {% for category, message in messages %}
+        <div class="flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-sm font-medium max-w-sm
+          {% if category == 'success' %}bg-green-50 text-green-800 border border-green-200
+          {% elif category == 'error' %}bg-red-50 text-red-800 border border-red-200
+          {% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}"
+          id="flash-{{ loop.index }}">
+          <span class="flex-1">{{ message }}</span>
+          <button onclick="this.parentElement.remove()" class="opacity-50 hover:opacity-100">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+    <script>setTimeout(() => { const c = document.getElementById('flash-container'); if(c) c.remove(); }, 5000);</script>
+  {% endif %}
+{% endwith %}
+
+<!-- TOAST -->
+<div id="toast" class="toast fixed bottom-6 right-6 z-50 bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 max-w-xs">
+    <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-msg"></span>
+</div>
+
+<!-- HEADER -->
+<header class="bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-16">
+
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2 group">
+                <div class="w-8 h-8 bg-brand-900 rounded-lg flex items-center justify-center group-hover:bg-brand-700 transition-colors">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <span class="text-xl font-semibold tracking-tight">Nex<span class="text-brand-900">Tech</span></span>
+            </a>
+
+            <!-- Nav desktop -->
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="/" class="nav-link text-sm text-gray-600 hover:text-gray-900 transition-colors py-1">Accueil</a>
+                <a href="/catalogue" class="nav-link text-sm text-gray-600 hover:text-gray-900 transition-colors py-1">Catalogue</a>
+                {% for cat in categories_nav %}
+                <a href="/catalogue?categorie={{ cat.slug }}" class="nav-link text-sm text-gray-600 hover:text-gray-900 transition-colors py-1">{{ cat.nom }}</a>
+                {% endfor %}
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-4">
+                <!-- Search button -->
+                <button onclick="toggleSearch()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </button>
+
+                <!-- Account -->
+                {% if client_connecte %}
+                <a href="/compte" class="hidden sm:flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                    <div class="w-8 h-8 bg-brand-900 rounded-full flex items-center justify-center">
+                        <span class="text-xs font-semibold text-white">{{ client_nom[:1] }}</span>
+                    </div>
+                    <span class="hidden lg:block font-medium">{{ client_nom.split()[0] }}</span>
+                </a>
+                {% else %}
+                <a href="/connexion" class="hidden sm:block text-sm text-gray-600 hover:text-gray-900 transition-colors font-medium">Connexion</a>
+                {% endif %}
+
+                <!-- Cart -->
+                <a href="/panier" class="relative p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                    </svg>
+                    <span id="cart-count" class="absolute -top-1 -right-1 w-5 h-5 bg-brand-900 text-white text-xs font-bold rounded-full flex items-center justify-center {% if nb_panier == 0 %}hidden{% endif %}">{{ nb_panier }}</span>
+                </a>
+
+                <!-- Burger mobile -->
+                <button onclick="toggleMenu()" class="md:hidden p-2 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search bar -->
+        <div id="search-bar" class="hidden pb-4">
+            <div class="relative">
+                <input type="text" id="search-input" placeholder="Rechercher un produit..."
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all"
+                    oninput="liveSearch(this.value)">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            <div id="search-results" class="mt-2 bg-white rounded-xl border border-gray-200 shadow-lg hidden"></div>
+        </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 bg-white">
+        <nav class="px-4 py-3 space-y-1">
+            <a href="/" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Accueil</a>
+            <a href="/catalogue" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Tout le catalogue</a>
+            {% for cat in categories_nav %}
+            <a href="/catalogue?categorie={{ cat.slug }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">{{ cat.nom }}</a>
+            {% endfor %}
+            <div class="pt-2 border-t border-gray-100">
+                {% if client_connecte %}
+                <a href="/compte" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Mon compte</a>
+                <a href="/deconnexion" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Déconnexion</a>
+                {% else %}
+                <a href="/connexion" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Connexion</a>
+                <a href="/inscription" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Inscription</a>
+                {% endif %}
+            </div>
+        </nav>
+    </div>
+</header>
+
+<!-- MAIN -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+<footer class="bg-gray-950 text-gray-400 mt-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+            <div>
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <span class="text-white text-lg font-semibold">NexTech</span>
+                </div>
+                <p class="text-sm leading-relaxed">Votre référence en électronique premium. Les meilleures marques mondiales, livrées chez vous.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Catalogue</h4>
+                <ul class="space-y-2 text-sm">
+                    {% for cat in categories_nav %}
+                    <li><a href="/catalogue?categorie={{ cat.slug }}" class="hover:text-white transition-colors">{{ cat.nom }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Mon compte</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="/connexion" class="hover:text-white transition-colors">Connexion</a></li>
+                    <li><a href="/inscription" class="hover:text-white transition-colors">Inscription</a></li>
+                    <li><a href="/compte" class="hover:text-white transition-colors">Mes commandes</a></li>
+                    <li><a href="/panier" class="hover:text-white transition-colors">Mon panier</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Informations</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="#" class="hover:text-white transition-colors">Livraison gratuite</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">dès 100€ d'achat</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Retours 30 jours</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Support client</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-gray-800 mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p class="text-sm">&copy; 2024 NexTech. Tous droits réservés.</p>
+            <p class="text-xs font-mono text-gray-600">v1.0.0 — Stack: Flask + PostgreSQL</p>
+        </div>
+    </div>
+</footer>
+
+<script src="/static/js/main.js"></script>
+<script>
+function toggleSearch() {
+    const bar = document.getElementById('search-bar');
+    bar.classList.toggle('hidden');
+    if (!bar.classList.contains('hidden')) document.getElementById('search-input').focus();
+}
+function toggleMenu() {
+    document.getElementById('mobile-menu').classList.toggle('hidden');
+}
+function showToast(msg, success = true) {
+    const t = document.getElementById('toast');
+    const icon = t.querySelector('svg');
+    document.getElementById('toast-msg').textContent = msg;
+    icon.querySelector('path').setAttribute('d', success ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12');
+    icon.className = `w-5 h-5 flex-shrink-0 ${success ? 'text-green-400' : 'text-red-400'}`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+}
+function updateCartCount(n) {
+    const el = document.getElementById('cart-count');
+    el.textContent = n;
+    el.classList.toggle('hidden', n === 0);
+}
+async function liveSearch(q) {
+    const container = document.getElementById('search-results');
+    if (q.length < 2) { container.classList.add('hidden'); return; }
+    const res = await fetch(`/api/produits/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!data.length) { container.classList.add('hidden'); return; }
+    container.innerHTML = data.map(p => `
+        <a href="/produit/${p.slug}" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0">
+            <img src="${p.image_principale}" alt="${p.nom}" class="w-10 h-10 object-cover rounded-lg bg-gray-100">
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 truncate">${p.nom}</p>
+                <p class="text-xs text-gray-500">${p.marque_nom}</p>
+            </div>
+            <span class="text-sm font-semibold text-brand-900">${parseFloat(p.prix).toFixed(2)}€</span>
+        </a>
+    `).join('');
+    container.classList.remove('hidden');
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

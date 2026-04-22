@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Checkout — NexTech{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">Finaliser la commande</h1>
+    <p class="text-gray-500 mb-8">Remplissez les informations ci-dessous pour confirmer votre commande.</p>
+
+    <form method="POST" action="/checkout" class="flex flex-col lg:flex-row gap-8">
+
+        <!-- Formulaire -->
+        <div class="flex-1 space-y-6">
+
+            <!-- Adresses existantes -->
+            {% if adresses %}
+            <div class="bg-white border border-gray-100 rounded-2xl p-6">
+                <h2 class="font-bold text-gray-900 mb-4">Adresses enregistrées</h2>
+                <div class="space-y-3">
+                    {% for adr in adresses %}
+                    <label class="flex items-start gap-3 cursor-pointer group">
+                        <input type="radio" name="adresse_id" value="{{ adr.id }}"
+                            {% if adr.est_defaut %}checked{% endif %}
+                            class="mt-1 w-4 h-4 accent-brand-900">
+                        <div class="flex-1 p-3 rounded-xl border border-gray-200 group-hover:border-brand-900/30 transition-colors">
+                            <p class="text-sm font-medium text-gray-900">{{ adr.rue }}</p>
+                            {% if adr.complement %}<p class="text-sm text-gray-500">{{ adr.complement }}</p>{% endif %}
+                            <p class="text-sm text-gray-500">{{ adr.code_postal }} {{ adr.ville }}, {{ adr.pays }}</p>
+                        </div>
+                    </label>
+                    {% endfor %}
+                    <label class="flex items-start gap-3 cursor-pointer" id="new-addr-toggle">
+                        <input type="radio" name="adresse_id" value="" id="new-addr-radio"
+                            class="mt-1 w-4 h-4 accent-brand-900" onchange="toggleNewAddr()">
+                        <div class="flex-1 p-3 rounded-xl border-2 border-dashed border-gray-200 hover:border-brand-900/30 transition-colors text-center">
+                            <p class="text-sm font-medium text-gray-600">Nouvelle adresse</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Nouvelle adresse -->
+            <div class="bg-white border border-gray-100 rounded-2xl p-6 {% if adresses %}hidden{% endif %}" id="new-addr-form">
+                <h2 class="font-bold text-gray-900 mb-4">Adresse de livraison</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Rue et numéro *</label>
+                        <input type="text" name="rue" placeholder="15 Rue de la Paix"
+                            class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Complément d'adresse</label>
+                        <input type="text" name="complement" placeholder="Appartement, étage..."
+                            class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Code postal *</label>
+                            <input type="text" name="code_postal" placeholder="75001"
+                                class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Ville *</label>
+                            <input type="text" name="ville" placeholder="Paris"
+                                class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Pays</label>
+                        <select name="pays" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all bg-white">
+                            <option value="France" selected>France</option>
+                            <option value="Belgique">Belgique</option>
+                            <option value="Suisse">Suisse</option>
+                            <option value="Luxembourg">Luxembourg</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode de paiement -->
+            <div class="bg-white border border-gray-100 rounded-2xl p-6">
+                <h2 class="font-bold text-gray-900 mb-4">Mode de paiement</h2>
+                <div class="space-y-3">
+                    {% for value, label, icon_d in [
+                        ('carte_bancaire', 'Carte bancaire', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'),
+                        ('paypal', 'PayPal', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'),
+                        ('virement', 'Virement bancaire', 'M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z')
+                    ] %}
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-gray-200 hover:border-brand-900/30 transition-colors has-[:checked]:border-brand-900 has-[:checked]:bg-blue-50">
+                        <input type="radio" name="mode_paiement" value="{{ value }}" {% if value == 'carte_bancaire' %}checked{% endif %} class="w-4 h-4 accent-brand-900">
+                        <svg class="w-5 h-5 text-brand-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon_d }}"/>
+                        </svg>
+                        <span class="text-sm font-medium text-gray-900">{{ label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Note -->
+            <div class="bg-white border border-gray-100 rounded-2xl p-6">
+                <h2 class="font-bold text-gray-900 mb-4">Note pour la livraison</h2>
+                <textarea name="note_client" rows="3" placeholder="Instructions spéciales, horaires préférés..."
+                    class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all resize-none"></textarea>
+            </div>
+        </div>
+
+        <!-- Récapitulatif -->
+        <div class="lg:w-80 flex-shrink-0">
+            <div class="bg-white border border-gray-100 rounded-2xl p-6 sticky top-24">
+                <h2 class="font-bold text-gray-900 mb-5">Votre commande</h2>
+
+                <div class="space-y-3 mb-5 max-h-64 overflow-y-auto pr-1">
+                    {% for item in items %}
+                    <div class="flex items-center gap-3">
+                        <div class="relative w-12 h-12 flex-shrink-0">
+                            {% if item.image_principale %}
+                            <img src="{{ item.image_principale }}" alt="{{ item.nom }}" class="w-full h-full object-cover rounded-lg bg-gray-50">
+                            {% endif %}
+                            <span class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-brand-900 text-white text-xs font-bold rounded-full flex items-center justify-center">{{ item.quantite }}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-medium text-gray-900 line-clamp-2 leading-snug">{{ item.nom }}</p>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-900 flex-shrink-0">{{ "%.2f"|format(item.sous_total|float) }}€</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Hidden promo values from URL -->
+                {% set promo_code = request.args.get('promo', '') %}
+                {% set reduction = request.args.get('reduction', '0')|float %}
+                <input type="hidden" name="code_promo" value="{{ promo_code }}">
+                <input type="hidden" name="reduction" value="{{ reduction }}">
+
+                <div class="border-t border-gray-100 pt-4 space-y-2.5 text-sm">
+                    <div class="flex justify-between text-gray-600">
+                        <span>Sous-total</span>
+                        <span>{{ "%.2f"|format(totaux.sous_total) }}€</span>
+                    </div>
+                    {% if reduction > 0 %}
+                    <div class="flex justify-between text-green-600 font-medium">
+                        <span>Réduction ({{ promo_code }})</span>
+                        <span>-{{ "%.2f"|format(reduction) }}€</span>
+                    </div>
+                    {% endif %}
+                    <div class="flex justify-between text-gray-600">
+                        <span>Livraison</span>
+                        {% if totaux.livraison == 0 %}
+                        <span class="text-green-600 font-medium">Gratuite</span>
+                        {% else %}
+                        <span>{{ "%.2f"|format(totaux.livraison) }}€</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex justify-between font-bold text-gray-900 text-base border-t border-gray-100 pt-3">
+                        <span>Total</span>
+                        <span>{{ "%.2f"|format(totaux.total - reduction) }}€</span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="mt-5 w-full flex items-center justify-center gap-2 bg-brand-900 text-white font-semibold py-3.5 rounded-xl hover:bg-brand-700 transition-all transform hover:-translate-y-0.5 shadow-sm hover:shadow-md text-sm">
+                    Confirmer la commande
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                </button>
+                <p class="text-xs text-center text-gray-400 mt-3">Paiement 100% sécurisé — SSL</p>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleNewAddr() {
+    const form = document.getElementById('new-addr-form');
+    form.classList.toggle('hidden', document.querySelector('input[name="adresse_id"]:checked')?.value !== '');
+}
+document.querySelectorAll('input[name="adresse_id"]').forEach(r => {
+    r.addEventListener('change', () => {
+        const form = document.getElementById('new-addr-form');
+        if (form) form.classList.toggle('hidden', r.value !== '');
+    });
+});
+</script>
+{% endblock %}

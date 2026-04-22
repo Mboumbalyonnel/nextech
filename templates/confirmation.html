@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Commande confirmée — NexTech{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
+    <div class="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
+        <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+    </div>
+    <h1 class="text-3xl font-bold text-gray-900 mb-3">Commande confirmée !</h1>
+    <p class="text-gray-500 mb-2">Votre commande <span class="font-semibold text-gray-900">#{{ commande.id }}</span> a été enregistrée avec succès.</p>
+    <p class="text-sm text-gray-400 mb-8">Vous recevrez un email de confirmation sous peu.</p>
+
+    <div class="bg-white border border-gray-100 rounded-2xl p-6 text-left mb-6">
+        <h2 class="font-bold text-gray-900 mb-4">Détail de la commande</h2>
+        <div class="space-y-3 mb-5">
+            {% for ligne in lignes %}
+            <div class="flex items-center gap-3">
+                {% if ligne.image_principale %}
+                <img src="{{ ligne.image_principale }}" alt="{{ ligne.nom }}" class="w-12 h-12 object-cover rounded-lg bg-gray-50">
+                {% endif %}
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900">{{ ligne.nom }}</p>
+                    <p class="text-xs text-gray-500">Qté : {{ ligne.quantite }} × {{ "%.2f"|format(ligne.prix_unitaire|float) }}€</p>
+                </div>
+                <span class="text-sm font-semibold">{{ "%.2f"|format(ligne.sous_total|float) }}€</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="border-t border-gray-100 pt-4 space-y-1.5 text-sm">
+            <div class="flex justify-between text-gray-600"><span>Sous-total</span><span>{{ "%.2f"|format(commande.montant_sous_total|float) }}€</span></div>
+            <div class="flex justify-between text-gray-600"><span>Livraison</span>
+                {% if commande.montant_livraison == 0 %}<span class="text-green-600">Gratuite</span>
+                {% else %}<span>{{ "%.2f"|format(commande.montant_livraison|float) }}€</span>{% endif %}
+            </div>
+            <div class="flex justify-between font-bold text-gray-900 text-base border-t border-gray-100 pt-2 mt-2">
+                <span>Total</span><span>{{ "%.2f"|format(commande.montant_total|float) }}€</span>
+            </div>
+        </div>
+    </div>
+
+    {% if commande.rue %}
+    <div class="bg-gray-50 rounded-xl p-4 text-left text-sm text-gray-600 mb-8">
+        <p class="font-medium text-gray-900 mb-1">Adresse de livraison</p>
+        <p>{{ commande.rue }}</p>
+        <p>{{ commande.code_postal }} {{ commande.ville }}</p>
+        <p>{{ commande.pays }}</p>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="/compte" class="inline-flex items-center justify-center gap-2 bg-brand-900 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-700 transition-all text-sm">
+            Voir mes commandes
+        </a>
+        <a href="/catalogue" class="inline-flex items-center justify-center gap-2 border border-gray-200 text-gray-700 font-medium px-6 py-3 rounded-xl hover:bg-gray-50 transition-all text-sm">
+            Continuer mes achats
+        </a>
+    </div>
+</div>
+{% endblock %}

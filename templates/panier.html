@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Mon Panier — NexTech{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-8">Mon panier</h1>
+
+    {% if items %}
+    <div class="flex flex-col lg:flex-row gap-8">
+
+        <!-- Items -->
+        <div class="flex-1 space-y-3" id="cart-items">
+            {% for item in items %}
+            <div class="flex gap-4 bg-white border border-gray-100 rounded-2xl p-4 hover:shadow-sm transition-shadow" id="cart-item-{{ item.id }}">
+                <a href="/produit/{{ item.slug }}" class="w-20 h-20 rounded-xl overflow-hidden bg-gray-50 flex-shrink-0">
+                    {% if item.image_principale %}
+                    <img src="{{ item.image_principale }}" alt="{{ item.nom }}" class="w-full h-full object-cover hover:scale-105 transition-transform">
+                    {% endif %}
+                </a>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs text-brand-900 font-medium mb-0.5">{{ item.marque_nom }}</p>
+                            <a href="/produit/{{ item.slug }}" class="font-semibold text-gray-900 text-sm leading-snug line-clamp-2 hover:text-brand-900 transition-colors">{{ item.nom }}</a>
+                        </div>
+                        <button onclick="modifierItem({{ item.id }}, 'supprimer')" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between mt-3">
+                        <div class="flex items-center border border-gray-200 rounded-lg">
+                            <button onclick="modifierItem({{ item.id }}, 'decrement')" class="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-l-lg transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                            </button>
+                            <span class="w-8 text-center text-sm font-semibold" id="qty-{{ item.id }}">{{ item.quantite }}</span>
+                            <button onclick="modifierItem({{ item.id }}, 'increment')" class="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-r-lg transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            </button>
+                        </div>
+                        <span class="font-bold text-gray-900" id="subtotal-{{ item.id }}">{{ "%.2f"|format(item.sous_total|float) }}€</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Résumé commande -->
+        <div class="lg:w-80 flex-shrink-0">
+            <div class="bg-white border border-gray-100 rounded-2xl p-6 sticky top-24">
+                <h2 class="font-bold text-gray-900 mb-5 text-lg">Résumé</h2>
+
+                <!-- Code promo -->
+                <div class="mb-5">
+                    <label class="text-sm font-medium text-gray-700 mb-2 block">Code promo</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="promo-input" placeholder="Entrez votre code"
+                            class="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-xl focus:border-brand-900 focus:ring-2 focus:ring-brand-900/10 transition-all uppercase tracking-wider">
+                        <button onclick="appliquerPromo()"
+                            class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-700 transition-colors">
+                            OK
+                        </button>
+                    </div>
+                    <p id="promo-msg" class="text-xs mt-1.5 hidden"></p>
+                </div>
+
+                <!-- Totaux -->
+                <div class="space-y-3 text-sm border-t border-gray-100 pt-4">
+                    <div class="flex justify-between text-gray-600">
+                        <span>Sous-total</span>
+                        <span id="sous-total">{{ "%.2f"|format(totaux.sous_total) }}€</span>
+                    </div>
+                    <div id="promo-line" class="hidden flex justify-between text-green-600 font-medium">
+                        <span>Réduction</span>
+                        <span id="reduction-display">-0.00€</span>
+                    </div>
+                    <div class="flex justify-between text-gray-600">
+                        <span>Livraison</span>
+                        <span id="livraison">
+                            {% if totaux.livraison == 0 %}
+                            <span class="text-green-600 font-medium">Gratuite</span>
+                            {% else %}
+                            {{ "%.2f"|format(totaux.livraison) }}€
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between font-bold text-gray-900 text-base border-t border-gray-100 pt-3">
+                        <span>Total</span>
+                        <span id="total">{{ "%.2f"|format(totaux.total) }}€</span>
+                    </div>
+                </div>
+
+                <a href="/checkout" id="checkout-btn"
+                    class="mt-5 w-full flex items-center justify-center gap-2 bg-brand-900 text-white font-semibold py-3.5 rounded-xl hover:bg-brand-700 transition-all transform hover:-translate-y-0.5 shadow-sm hover:shadow-md text-sm">
+                    Passer la commande
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                </a>
+                <p class="text-xs text-center text-gray-400 mt-3">Paiement 100% sécurisé</p>
+
+                <input type="hidden" id="promo-code-value" value="">
+                <input type="hidden" id="reduction-value" value="0">
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Panier vide -->
+    <div class="text-center py-24">
+        <div class="w-20 h-20 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+            </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">Votre panier est vide</h2>
+        <p class="text-gray-500 mb-8 max-w-sm mx-auto">Parcourez notre catalogue et ajoutez des produits à votre panier.</p>
+        <a href="/catalogue" class="inline-flex items-center gap-2 bg-brand-900 text-white font-semibold px-6 py-3 rounded-xl hover:bg-brand-700 transition-all">
+            Découvrir le catalogue
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentReduction = 0;
+let currentPromoCode = '';
+
+async function modifierItem(itemId, action) {
+    const res = await fetch('/panier/modifier', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item_id: itemId, action: action})
+    });
+    const data = await res.json();
+    if (data.success) {
+        if (action === 'supprimer' || (action === 'decrement')) {
+            const el = document.getElementById(`cart-item-${itemId}`);
+            const qtyEl = document.getElementById(`qty-${itemId}`);
+            if (qtyEl && parseInt(qtyEl.textContent) <= 1 || action === 'supprimer') {
+                el && el.remove();
+            }
+        }
+        updateTotaux(data.totaux, data.nb_articles);
+        if (data.nb_articles === 0) location.reload();
+        else location.reload(); // Simple reload for accuracy
+    }
+}
+
+function updateTotaux(t, nbArticles) {
+    const reduction = currentReduction;
+    document.getElementById('sous-total').textContent = t.sous_total.toFixed(2) + '€';
+    document.getElementById('livraison').innerHTML = t.livraison === 0 ? '<span class="text-green-600 font-medium">Gratuite</span>' : t.livraison.toFixed(2) + '€';
+    const total = t.total - reduction;
+    document.getElementById('total').textContent = total.toFixed(2) + '€';
+    updateCartCount(nbArticles);
+}
+
+async function appliquerPromo() {
+    const code = document.getElementById('promo-input').value.trim().toUpperCase();
+    const sousTotal = parseFloat(document.getElementById('sous-total').textContent);
+    const msg = document.getElementById('promo-msg');
+
+    const res = await fetch('/panier/appliquer-promo', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code, sous_total: sousTotal})
+    });
+    const data = await res.json();
+
+    msg.classList.remove('hidden', 'text-green-600', 'text-red-500');
+    msg.textContent = data.message;
+
+    if (data.success) {
+        msg.classList.add('text-green-600');
+        currentReduction = data.reduction;
+        currentPromoCode = data.code;
+        document.getElementById('promo-code-value').value = data.code;
+        document.getElementById('reduction-value').value = data.reduction;
+        document.getElementById('promo-line').classList.remove('hidden');
+        document.getElementById('reduction-display').textContent = `-${data.reduction.toFixed(2)}€`;
+        const total = parseFloat(document.getElementById('total').textContent) - data.reduction;
+        document.getElementById('total').textContent = total.toFixed(2) + '€';
+        // Update checkout link with promo
+        const btn = document.getElementById('checkout-btn');
+        btn.href = `/checkout?promo=${data.code}&reduction=${data.reduction}`;
+    } else {
+        msg.classList.add('text-red-500');
+    }
+    msg.classList.remove('hidden');
+}
+</script>
+{% endblock %}
